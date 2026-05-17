@@ -1,0 +1,68 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Workspaces
+    match /workspaces/{workspaceId} {
+      function isValidWorkspace(data) {
+        return data.keys().hasAll(['name', 'ownerId', 'createdAt', 'updatedAt']) 
+               && data.keys().size() <= 6
+               && data.name is string && data.name.size() <= 100
+               && data.ownerId == request.auth.uid;
+      }
+
+      allow create: if isSignedIn() && isValidWorkspace(request.resource.data) && isValidId(workspaceId);
+      allow get, list: if isOwner(resource.data.ownerId);
+      allow update: if isOwner(resource.data.ownerId) && isValidWorkspace(request.resource.data);
+      allow delete: if isOwner(resource.data.ownerId);
+
+      // Conversations within a workspace
+      match /conversations/{conversationId} {
+        function isValidConversation(data) {
+          return data.keys().hasAll(['workspaceId', 'title', 'ownerId', 'createdAt', 'updatedAt'])
+                 && data.keys().size() <= 7
+                 && data.title is string && data.title.size() <= 200
+                 && data.ownerId == request.auth.uid
+                 && data.workspaceId == workspaceId;
+        }
+
+        allow create: if isSignedIn() && isValidConversation(request.resource.data) && isValidId(conversationId);
+        allow get, list: if isOwner(resource.data.ownerId);
+        allow update: if isOwner(resource.data.ownerId) && isValidConversation(request.resource.data);
+        allow delete: if isOwner(resource.data.ownerId);
+
+        // Messages within a conversation
+        match /messages/{messageId} {
+          function isValidMessage(data) {
+            return data.keys().hasAll(['conversationId', 'role', 'content', 'createdAt'])
+                   && data.keys().size() <= 6
+                   && data.content is string && data.content.size() <= 32000
+                   && data.role in ['user', 'assistant', 'system']
+                   && data.conversationId == conversationId;
+          }
+
+          allow create: if isSignedIn() && isValidMessage(request.resource.data) && isValidId(messageId);
+          allow get, list: if isSignedIn() && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+        }
+      }
+    }
+  }
+}

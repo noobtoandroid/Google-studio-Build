@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "workspaces": {
+      "title": "Workspace",
+      "description": "A container for conversations and files.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "isPinned": { "type": "boolean" }
+      },
+      "required": ["name", "ownerId", "createdAt", "updatedAt"]
+    },
+    "conversations": {
+      "title": "Conversation",
+      "description": "A chat session with an AI model.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "title": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "model": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "params": { "type": "object" }
+      },
+      "required": ["workspaceId", "title", "ownerId", "createdAt", "updatedAt"]
+    },
+    "messages": {
+      "title": "Message",
+      "description": "A single message in a conversation.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant", "system"] },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "artifacts": { "type": "array", "items": { "type": "object" } },
+        "tokens": { "type": "integer" }
+      },
+      "required": ["conversationId", "role", "content", "createdAt"]
+    },
+    "user_preferences": {
+      "title": "User Preferences",
+      "description": "User-specific settings and learned patterns.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "preferredLanguage": { "type": "string" },
+        "stylePreference": { "type": "string" },
+        "usagePatterns": { "type": "object" },
+        "apiKeys": { "type": "object" }
+      },
+      "required": ["userId"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": "workspaces",
+      "description": "Root collection for user workspaces."
+    },
+    "/workspaces/{workspaceId}/conversations/{conversationId}": {
+      "schema": "conversations",
+      "description": "Conversations within a workspace."
+    },
+    "/workspaces/{workspaceId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": "messages",
+      "description": "Messages within a conversation."
+    },
+    "/user_preferences/{userId}": {
+      "schema": "user_preferences",
+      "description": "Global user settings and memory."
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Grounded AI Workspace",
+  "description": "A production-grade AI workspace for research, coding, and knowledge management with persistence, streaming, and artifacts.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
